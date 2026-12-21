@@ -30,14 +30,24 @@ export function sunTimes(date, lat, lng) {
   return { sunrise: day0 + (noonMin - 4 * ha) * 6e4, sunset: day0 + (noonMin + 4 * ha) * 6e4 };
 }
 
+/** 'phone' (follow the phone's dark mode; the default) · 'auto' (sunrise and sunset) · 'light' · 'dark'. */
+export const themeMode = () => store.get('theme', 'phone');
+
+/** The phone's dark mode: from the Android app when inside it, else the browser's colour scheme. */
+export function systemDark() {
+  try { const n = window.RylaideAndroid; if (n && typeof n.systemDark === 'function') return !!n.systemDark(); } catch {}
+  return !!window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+}
+
 let lastPos = store.get('lastPos', null);
 export function setThemePosition(lat, lng) { lastPos = { lat, lng }; store.set('lastPos', lastPos); applyTheme(); }
 
 /** 'day' | 'evening' | 'night' for the current setting, time and place. */
 export function currentLight() {
-  const mode = store.get('theme', 'auto');
+  const mode = themeMode();
   if (mode === 'light') return 'day';
   if (mode === 'dark') return 'night';
+  if (mode === 'phone') return systemDark() ? 'night' : 'day';
   const now = new Date();
   const t = lastPos ? sunTimes(now, lastPos.lat, lastPos.lng) : null;
   const sunrise = t ? t.sunrise : new Date(now).setHours(6, 15, 0, 0);
@@ -65,4 +75,8 @@ export function applyTheme() {
   return light;
 }
 // Re-check the light every few minutes so the app slides into Evening and Night on its own.
-setInterval(() => { if (store.get('theme', 'auto') === 'auto') applyTheme(); }, 5 * 60e3);
+setInterval(() => { if (themeMode() === 'auto') applyTheme(); }, 5 * 60e3);
+// Follow the phone when it switches dark/light (the Android app sends rylaide:systemtheme; browsers fire change).
+const followPhone = () => { if (themeMode() === 'phone') applyTheme(); };
+window.addEventListener('rylaide:systemtheme', followPhone);
+window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', followPhone);

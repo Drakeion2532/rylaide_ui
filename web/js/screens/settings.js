@@ -113,8 +113,8 @@ register('appearance', (el) => {
     const light = currentLight();
     body.replaceChildren(
       sectionTitle('Theme'),
-      segmented([{ value: 'auto', label: 'Auto' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }], setting('theme', 'auto'), (v) => { setSetting('theme', v); applyTheme(); render(); }, { label: 'Theme' }),
-      h('p', { class: 'body-s variant', style: 'padding:8px 4px 0' }, setting('theme', 'auto') === 'auto' ? `Auto follows sunrise and sunset where you are. Right now: ${light === 'day' ? 'Day' : light === 'evening' ? 'Evening' : 'Night'}.` : 'Fixed until you switch back to Auto.'),
+      segmented([{ value: 'phone', label: 'Phone' }, { value: 'auto', label: 'Sun' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }], setting('theme', 'phone'), (v) => { setSetting('theme', v); applyTheme(); render(); }, { label: 'Theme' }),
+      h('p', { class: 'body-s variant', style: 'padding:8px 4px 0' }, setting('theme', 'phone') === 'phone' ? 'Follows your phone’s dark or light mode.' : setting('theme', 'phone') === 'auto' ? `Follows sunrise and sunset where you are. Right now: ${light === 'day' ? 'Day' : light === 'evening' ? 'Evening' : 'Night'}.` : 'Fixed until you switch back to Phone.'),
       sectionTitle('Accent colour'),
       h('div', { class: 'swatches', role: 'radiogroup', 'aria-label': 'Accent colour' }, Object.entries(ACCENTS).map(([k, a]) => h('button', {
         type: 'button', class: 'swatch', role: 'radio', 'aria-checked': String(setting('accent', 'blue') === k), 'aria-label': a.name, style: `background:${light === 'day' ? a.l[0] : a.d[0]};color:${light === 'day' ? a.l[1] : a.d[1]}`,

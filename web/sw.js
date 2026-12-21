@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Shubhan Punde · https://github.com/Drakeion2532/rylaide_ui · All rights reserved · sp2532-ce395384fbda
 // Offline shell: the app opens without signal; live features reconnect when it returns.
-const VERSION = 'rylaide-v10';
+const VERSION = 'rylaide-v11';
 const SHELL = [
   '/', '/styles.css', '/manifest.webmanifest',
   '/js/app.js', '/js/api.js', '/js/map.js', '/js/voice.js', '/js/livevoice.js', '/js/rv-capture.js', '/js/heading.js', '/js/util.js', '/js/ui.js', '/js/icons.js', '/js/theme.js',

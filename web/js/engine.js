@@ -332,11 +332,22 @@ function updateRide(pos) {
 }
 
 /** End and save. Returns the saved ride summary (or a local one if offline). */
+/** The pre-ride checklist starts empty for every new ride: ticks are dropped when a ride ends. */
+function clearChecklistTicks() {
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('rylaide.ck.')) localStorage.removeItem(k);
+    }
+  } catch { /* storage blocked */ }
+}
+
 export async function endRide() {
   const r = ctx.ride;
   if (!r) return null;
   ctx.ride = null;
   store.del('activeRide');
+  clearChecklistTicks();
   releaseWakeLock();
   crash.stop();
   compass.stopCompass();

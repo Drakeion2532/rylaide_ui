@@ -36,11 +36,16 @@ function startMockUpstream() {
     }
     if (url.pathname === '/search') {
       const q = url.searchParams.get('q') || '';
-      if (q === 'nowhere') return res.end('[]');
+      if (q === 'nowhere' || q === 'Pune airport') return res.end('[]'); // Pune airport: only the second search finds it
       return res.end(JSON.stringify([
         { display_name: `${q}, Pune, Maharashtra, India`, lat: '18.5204', lon: '73.8567' },
         { display_name: `${q} Fort, Maharashtra, India`, lat: '18.3663', lon: '73.7559' },
       ]));
+    }
+    if (url.pathname === '/photon/') {
+      const q = url.searchParams.get('q') || '';
+      if (q === 'nowhere') return res.end(JSON.stringify({ features: [] }));
+      return res.end(JSON.stringify({ features: [{ geometry: { coordinates: [73.9197, 18.5793] }, properties: { name: 'Pune International Airport', city: 'Pune', state: 'Maharashtra', country: 'India' } }] }));
     }
     if (url.pathname === '/reverse') {
       return res.end(JSON.stringify({ display_name: 'Sinhagad Ghat Road, Donje, Pune, Maharashtra, India' }));

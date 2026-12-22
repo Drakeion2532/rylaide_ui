@@ -13,7 +13,7 @@ let up, srv, base;
 before(async () => {
   up = await startMockUpstream();
   const dataFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rylaide-f-')), 'db.json');
-  srv = createApp({ dataFile, osrm: up.base, nominatim: up.base, weather: `${up.base}/weather` });
+  srv = createApp({ dataFile, osrm: up.base, nominatim: up.base, photon: `${up.base}/photon`, weather: `${up.base}/weather` });
   await new Promise((r) => srv.server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${srv.server.address().port}`;
 });

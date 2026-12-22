@@ -76,20 +76,28 @@ export function suggest(fieldEl, options, { max = 8 } = {}) {
   const menu = h('div', { class: 'suggest-menu', role: 'listbox', hidden: true });
   const arrow = h('button', { type: 'button', class: 'suggest-arrow', 'aria-label': 'Show suggestions', tabindex: '-1' }, ic('keyboard_arrow_down'));
   let open = false;
-  const close = () => { open = false; menu.hidden = true; arrow.classList.remove('open'); };
+  const close = () => { open = false; menu.hidden = true; arrow.classList.remove('open'); document.removeEventListener('pointerdown', outside, true); };
   const show = (filter) => {
     const q = filter ? input.value.trim().toLowerCase() : '';
     const list = all().filter((o) => !q || o.toLowerCase().includes(q)).slice(0, filter ? max : 60);
     if (!list.length) return close();
     menu.replaceChildren(...list.map((o) => h('button', { type: 'button', role: 'option', class: 'suggest-item', onclick: () => {
-      input.value = o; input.dispatchEvent(new Event('input', { bubbles: true })); close(); input.focus();
+      input.value = o; input.dispatchEvent(new Event('input', { bubbles: true })); close();
     } }, o)));
     open = true; menu.hidden = false; arrow.classList.add('open');
   };
   // keep focus in the input while tapping the menu or the arrow
   menu.addEventListener('pointerdown', (e) => e.preventDefault());
   arrow.addEventListener('pointerdown', (e) => e.preventDefault());
-  arrow.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); open ? close() : (input.focus(), show(false)); });
+  // the arrow opens the list without the keyboard, so the keyboard can't cover it
+  const outside = (e) => { if (!fieldEl.contains(e.target)) close(); };
+  arrow.addEventListener('click', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    if (open) return close();
+    show(false);
+    menu.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    setTimeout(() => document.addEventListener('pointerdown', outside, true), 0);
+  });
   input.addEventListener('input', () => (input.value.trim() ? show(true) : close()));
   input.addEventListener('blur', () => setTimeout(close, 120));
   input.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); close(); } });

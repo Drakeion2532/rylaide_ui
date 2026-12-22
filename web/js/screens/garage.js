@@ -128,6 +128,18 @@ register('contacts', (el) => {
 });
 
 // ---------------------------------------------------------------- mic test
+/** Android names mics by hardware ("Speakerphone", "Headset earpiece"); riders need plain words. */
+export function micName(label, i = 0) {
+  const l = String(label || '').toLowerCase();
+  if (!l) return `Microphone ${i + 1}`;
+  if (/bluetooth|bt |sco|hands-?free|a2dp/.test(l)) return 'Bluetooth headset (helmet or earbuds)';
+  if (/usb|type-?c/.test(l)) return 'USB-C earphones';
+  if (/wired|headset mic|headphone/.test(l) && !/earpiece/.test(l)) return 'Wired earphones';
+  if (/speakerphone|bottom|built-?in|phone mic/.test(l)) return 'Phone mic (bottom)';
+  if (/earpiece|back|top/.test(l)) return 'Phone mic (top, near the earpiece)';
+  return label;
+}
+
 register('mictest', (el) => {
   const bar = h('header', { class: 'topbar' }, iconButton('arrow_back', { label: 'Back', onclick: back }), h('h1', { class: 'title title-l' }, 'Mic test'));
   const meter = h('i', { style: 'width:0' });
@@ -140,7 +152,7 @@ register('mictest', (el) => {
   const refresh = async () => {
     const mics = await listMics();
     const cur = store.get('micId', '');
-    select.replaceChildren(h('option', { value: '' }, 'Default microphone'), ...mics.filter((m) => m.deviceId && m.deviceId !== 'default').map((m, i) => h('option', { value: m.deviceId, selected: m.deviceId === cur }, m.label || `Microphone ${i + 1}`)));
+    select.replaceChildren(h('option', { value: '' }, 'Default microphone'), ...mics.filter((m) => m.deviceId && m.deviceId !== 'default').map((m, i) => h('option', { value: m.deviceId, selected: m.deviceId === cur }, micName(m.label, i))));
   };
   const rec = button('Record 3 seconds', { style: 'tonal', icon: 'fiber_manual_record', disabled: true });
   const play = button('Play it back', { style: 'outlined', icon: 'play_arrow', disabled: true });

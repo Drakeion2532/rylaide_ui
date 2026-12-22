@@ -13,7 +13,7 @@ let up, srv, base, wsBase, dataFile;
 before(async () => {
   up = await startMockUpstream();
   dataFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rylaide-')), 'db.json');
-  srv = createApp({ dataFile, osrm: up.base, nominatim: up.base, weather: `${up.base}/weather` });
+  srv = createApp({ dataFile, osrm: up.base, nominatim: up.base, photon: `${up.base}/photon`, weather: `${up.base}/weather` });
   await new Promise((r) => srv.server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${srv.server.address().port}`;
   wsBase = base.replace('http', 'ws');
@@ -199,6 +199,11 @@ test('routing, search and weather proxies', async () => {
   const s = await api('GET', '/api/search?q=Sinhagad&near=73.85,18.52', undefined, a.token);
   assert.equal(s.body.results[0].lat, 18.5204);
   assert.equal((await api('GET', '/api/search?q=nowhere', undefined, a.token)).body.results.length, 0);
+  // nothing from the first search: the second one finds the airport
+  const air = await api('GET', '/api/search?q=Pune%20airport&near=73.85,18.52', undefined, a.token);
+  assert.equal(air.status, 200);
+  assert.equal(air.body.results[0].name, 'Pune International Airport, Pune, Maharashtra, India');
+  assert.ok(Math.abs(air.body.results[0].lat - 18.5793) < 1e-6);
 
   const w = await api('GET', '/api/weather?lat=18.52&lng=73.85', undefined, a.token);
   assert.deepEqual(w.body, { temp: 27.4, wind: 3.1, symbol: 'partlycloudy_day', rain: 0 });
@@ -208,7 +213,7 @@ test('routing, search and weather proxies', async () => {
 });
 
 test('map services down: clear 502 errors, no crash', async () => {
-  const down = createApp({ dataFile: null, osrm: 'http://127.0.0.1:9', nominatim: 'http://127.0.0.1:9', weather: 'http://127.0.0.1:9', upstreamTimeout: 1000 });
+  const down = createApp({ dataFile: null, osrm: 'http://127.0.0.1:9', nominatim: 'http://127.0.0.1:9', photon: 'http://127.0.0.1:9', weather: 'http://127.0.0.1:9', upstreamTimeout: 1000 });
   await new Promise((r) => down.server.listen(0, '127.0.0.1', r));
   const b2 = `http://127.0.0.1:${down.server.address().port}`;
   const { token } = await (await fetch(`${b2}/api/users`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"name":"x"}' })).json();

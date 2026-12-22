@@ -163,7 +163,7 @@ register('setup', (el, params) => {
     const draw = () => list.replaceChildren(
       card('solo', 'person', 'Solo ride', 'Conditions, checklist, directions. Your location stays private.', heroImage(ctx.user?.vehicle)),
       card('group', 'groups', 'Group ride', ctx.group ? `With ${ctx.group.name} · live map and talk` : 'Ride with friends · live map and talk', '/img/group-ride.jpg'),
-      card('quick', 'bolt', 'Quick ride', ctx.group ? `Skip the setup · rides with ${ctx.group.name}` : 'Skip the setup and just go. Km, time and refills are still recorded.'));
+      card('quick', 'bolt', 'Quick ride', ctx.group ? `Skip the setup · rides with ${ctx.group.name}` : 'Skip the setup and just go. Km, time and refills are still recorded.', '/img/ghat-road.jpg'));
     draw();
     box.append(h('div', { class: 'screen-body pad' }, h('h1', { class: 'headline-m', style: 'margin:8px 0 16px' }, 'How are you riding?'), picker, h('div', { style: 'height:16px' }), list));
   }

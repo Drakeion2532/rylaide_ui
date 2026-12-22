@@ -34,7 +34,8 @@ function rideControls({ onRiders } = {}) {
   const g = ctx.ride?.solo ? null : ctx.group;
   const riders = g ? rideControl({ type: 'group', icon: 'groups', label: `${engine.onlineRiders().length} ${engine.onlineRiders().length === 1 ? 'rider' : 'riders'}`, onclick: onRiders })
     : rideControl({ type: 'group', icon: 'person', label: 'Solo ride', onclick: () => snackbar('Solo ride: your location stays private. Start a group ride to share it.') });
-  const mic = micToggle();
+  // solo: voice has no one to talk to, so the middle button logs a refill instead of being a dead "Mic off"
+  const mic = g ? micToggle() : Object.assign(rideControl({ type: 'group', icon: 'local_gas_station', label: 'Refill', cls: 'refill-ctl', onclick: () => refillSheet() }), { cleanup: () => {} });
   const sos = rideControl({ type: 'sos', icon: 'SOS', label: 'SOS', hold: 1500, cls: 'sos-ctl', onHold: () => push('sos', {}, { anim: 'up' }), onclick: () => snackbar('Hold SOS for 1.5 seconds to alert your group.') });
   const el = h('div', { class: 'ride-controls' }, riders, mic, sos);
   const offs = onMany({

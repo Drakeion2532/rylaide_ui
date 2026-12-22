@@ -25,11 +25,19 @@ function fnv32(s) {
 }
 const COLORS = ['#F98924', '#2FC9C3', '#E5484D', '#8B7CF6', '#F5C542', '#4CC38A', '#EC6AA8', '#5AA9FF'];
 
+/** "Morning ride", "Evening ride"… by Indian time, instead of a raw date (the date is shown next to it anyway). */
+function dayPartRide(ms) {
+  const hr = Number(new Date(ms).toLocaleString('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Kolkata' }));
+  return `${hr < 5 ? 'Night' : hr < 12 ? 'Morning' : hr < 17 ? 'Afternoon' : hr < 21 ? 'Evening' : 'Night'} ride`;
+}
+
 function createApp(opts = {}) {
   const cfg = {
     dataFile: opts.dataFile ?? process.env.DATA_FILE ?? path.join(ROOT, 'data', 'rylaide.json'),
     osrm: opts.osrm ?? process.env.OSRM_URL ?? 'https://router.project-osrm.org',
     nominatim: opts.nominatim ?? process.env.NOMINATIM_URL ?? 'https://nominatim.openstreetmap.org',
+    // second place search: understands loose or half-typed names ("Pune airport", "sinhag")
+    photon: opts.photon ?? process.env.PHOTON_URL ?? 'https://photon.komoot.io/api',
     weather: opts.weather ?? process.env.WEATHER_URL ?? 'https://api.met.no/weatherapi/locationforecast/2.0/compact',
     userAgent: opts.userAgent ?? process.env.USER_AGENT ?? 'Rylaide/0.1 (https://github.com/Drakeion2532/rylaide_ui)',
     upstreamTimeout: opts.upstreamTimeout ?? 8000,
@@ -314,7 +322,7 @@ function createApp(opts = {}) {
     let distance = 0;
     for (let i = 1; i < points.length; i++) distance += haversine(points[i - 1], points[i]);
     const r = {
-      id: id(), userId: req.user.id, name: clean(b.name, 60) || clean(b.destination, 80) || `Ride on ${new Date().toDateString()}`,
+      id: id(), userId: req.user.id, name: clean(b.name, 60) || clean(b.destination, 80) || dayPartRide(num(b.startedAt) || Date.now()),
       destination: clean(b.destination, 80) || null, origin: clean(b.origin, 80) || null,
       groupName: clean(b.groupName, 40) || null, groupId: isMember(groupOf(b.groupId), req.user.id) ? b.groupId : null,
       vehicleId: vehiclesOf(req.user).some((v) => v.id === b.vehicleId) ? b.vehicleId : activeVehicle(req.user)?.id || null,
@@ -457,14 +465,30 @@ function createApp(opts = {}) {
     const q = clean(req.query.q, 120);
     if (q.length < 2) return res.json({ results: [] });
     const near = coord(req.query.near);
-    let url = `${cfg.nominatim}/search?format=jsonv2&limit=6&q=${encodeURIComponent(q)}`;
-    if (near) url += `&viewbox=${near[0] - 1},${near[1] + 1},${near[0] + 1},${near[1] - 1}`;
+    // 1) Nominatim: precise, but only finds names that closely match.
+    let results = [], failed = 0;
     try {
-      const j = await upstream(url, 60 * 60e3);
-      res.json({ results: (j || []).map((p) => ({ name: p.display_name, lat: +p.lat, lng: +p.lon })) });
-    } catch (e) {
-      fail(res, 502, 'Place search is unavailable right now. Try again in a minute.');
+      let url = `${cfg.nominatim}/search?format=jsonv2&limit=6&countrycodes=in&q=${encodeURIComponent(q)}`;
+      if (near) url += `&viewbox=${near[0] - 1},${near[1] + 1},${near[0] + 1},${near[1] - 1}`;
+      let j = await upstream(url, 60 * 60e3);
+      if (!(j || []).length) j = await upstream(`${cfg.nominatim}/search?format=jsonv2&limit=6&q=${encodeURIComponent(q)}`, 60 * 60e3); // outside India
+      results = (j || []).map((p) => ({ name: p.display_name, lat: +p.lat, lng: +p.lon }));
+    } catch (e) { failed++; }
+    // 2) Photon when Nominatim finds nothing or is down (it refuses some shared cloud servers).
+    if (!results.length) {
+      try {
+        let url = `${cfg.photon}/?limit=6&q=${encodeURIComponent(q)}`;
+        if (near) url += `&lat=${near[1]}&lon=${near[0]}`;
+        const j = await upstream(url, 60 * 60e3);
+        results = (j?.features || []).filter((f) => f.geometry?.coordinates).map((f) => {
+          const p = f.properties || {};
+          const parts = [p.name, p.street && [p.housenumber, p.street].filter(Boolean).join(' '), p.locality || p.district, p.city || p.town || p.village, p.state, p.country];
+          return { name: [...new Set(parts.filter(Boolean))].join(', '), lat: +f.geometry.coordinates[1], lng: +f.geometry.coordinates[0] };
+        }).filter((r) => r.name);
+      } catch (e) { failed++; }
     }
+    if (!results.length && failed === 2) return fail(res, 502, 'Place search is unavailable right now. Try again in a minute.');
+    res.json({ results });
   });
   app.get('/api/weather', auth, async (req, res) => {
     const lat = num(req.query.lat), lng = num(req.query.lng);

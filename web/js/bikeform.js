@@ -32,7 +32,7 @@ export function bikeForm({ vehicle = {}, onSurface = false, extra = false } = {}
     const v = { type: type || null, make: make.input.value, model: model.input.value, photo: removePhoto ? null : vehicle.photo };
     preview.style.backgroundImage = `url("${photoB64 ? `data:image/jpeg;base64,${photoB64}` : heroImage(v)}")`;
     preview.classList.toggle('own', !!(photoB64 || v.photo));
-    hint.textContent = photoB64 || v.photo ? 'Your photo shows on Home.' : `Showing a ${TYPES[type]?.label.toLowerCase() || 'bike'} picture until you add your own photo.`;
+    hint.textContent = photoB64 || v.photo ? 'Your photo shows on Home.' : (() => { const w = TYPES[type]?.label.toLowerCase() || 'bike'; return `Showing ${/^[aeiou]/.test(w) ? 'an' : 'a'} ${w} picture until you add your own photo.`; })();
   };
   const onMakeModel = () => {
     if (!typeTouched) { type = inferType(make.input.value, model.input.value) || ''; typeSel.value = type; }

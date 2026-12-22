@@ -50,17 +50,25 @@ export class RideMap {
   }
 
   async init() {
-    try { await loadLib(); } catch { return this.fail(); }
+    // never a silent grey box: say it's loading, say if it's slow, say if map pictures are offline
+    const note = h('div', { class: 'map-loading label-l', role: 'status' }, h('span', { class: 'spinner' }), h('span', {}, 'Loading map…'));
+    this.el.append(note);
+    const slow = setTimeout(() => { note.lastChild.textContent = 'Map is slow to load. Weak signal?'; }, 12000);
+    const done = () => { clearTimeout(slow); note.remove(); };
+    this.loadingDone = done;
+    try { await loadLib(); } catch { done(); return this.fail(); }
     const night = isNight();
     const style = await getStyle(night ? 'night' : 'day');
     this.tilesOk = !!style;
-    if (!this.el.isConnected) return false;
+    if (!this.el.isConnected) { done(); return false; }
+    if (!style) { done(); this.el.append(h('div', { class: 'map-offline label-m' }, 'Map offline · your position and route still show')); }
     try {
       this.map = new window.maplibregl.Map({
         container: this.el, style: style || blank(night), center: this.center || PUNE, zoom: this.zoom,
         attributionControl: false, interactive: this.interactive, pitchWithRotate: false, dragRotate: false, fadeDuration: 120,
       });
-    } catch { return this.fail(); }
+    } catch { done(); return this.fail(); }
+    this.map.once('idle', done); // first tiles drawn
     this.map.touchZoomRotate?.disableRotation();
     this.map.on('error', () => {});
     this.map.on('dragstart', () => { if (this.follow) { this.follow = false; this.onFollowChange(false); } });
@@ -74,7 +82,7 @@ export class RideMap {
   }
   fail() { this.el.append(h('p', { class: 'map-fallback-note body-m' }, 'The map can’t be shown on this device.')); return false; }
   when(f) { this.ready ? f() : this.queue.push(f); }
-  destroy() { this.themeOff?.(); try { this.map?.remove(); } catch { /* ignore */ } this.map = null; }
+  destroy() { this.loadingDone?.(); this.themeOff?.(); try { this.map?.remove(); } catch { /* ignore */ } this.map = null; }
   resize() { this.when(() => this.map?.resize()); }
 
   async retheme() {

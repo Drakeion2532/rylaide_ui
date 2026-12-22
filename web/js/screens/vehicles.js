@@ -71,7 +71,7 @@ register('garage', (el) => {
       active
         ? h('button', { type: 'button', class: 'hero', style: `min-height:240px;max-height:280px;width:100%;border:0;text-align:left;background-image:url("${heroImage(active)}")`, 'aria-label': `Open ${vName(active)}`, onclick: () => push('vehicle', { id: active.id }) },
           h('span', { class: 'tag-glass label-m' }, ic('home', { size: 16 }), 'On Home'),
-          h('div', { class: 'info' }, h('div', {}, h('div', { class: 'title-s make' }, [active.make, TYPES[vehicleType(active)].label].filter(Boolean).join(' · ')), h('div', { class: 'headline-l' }, active.nickname || active.model || 'Your bike')),
+          h('div', { class: 'info' }, h('div', {}, h('div', { class: 'title-s make' }, [active.make, TYPES[vehicleType(active)].label].filter(Boolean).join(' · ')), h('div', { class: 'headline-l' }, active.nickname || active.model || active.make || 'Your bike')),
             h('div', { class: 'stats' }, h('div', {}, h('div', { class: 'v' }, h('span', { class: 'title-l' }, active.odometer != null ? fmtInt(active.odometer) : '–'), h('span', { class: 'title-s l' }, 'km')), h('div', { class: 'label-m l' }, 'Odometer')),
               active.reg ? h('div', {}, h('div', { class: 'v' }, h('span', { class: 'title-l' }, active.reg)), h('div', { class: 'label-m l' }, 'Registration')) : null)))
         : h('div', { class: 'empty' }, ic('two_wheeler'), h('p', { class: 'title-m', style: 'color:var(--on-surface)' }, 'No vehicles yet'), h('p', { class: 'body-m' }, 'Add your bike, scooter or bicycle. The one you pick shows on Home.'), button('Add a vehicle', { icon: 'add', onclick: () => vehicleSheet() })),

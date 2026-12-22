@@ -18,6 +18,18 @@ import './screens/groupinfo.js';
 import './screens/settings.js';
 import './screens/extra.js';
 
+// Touch screens: a long press on a button or row acts as a tap (gloves, bumps, slow presses), never a text menu.
+// Hold-to-confirm controls (SOS) handle their own long press.
+document.addEventListener('contextmenu', (e) => {
+  if (!matchMedia('(pointer: coarse)').matches) return;
+  const sel = e.target.closest('select');
+  if (sel) { e.preventDefault(); if (!sel.disabled) { try { sel.showPicker(); } catch { sel.focus(); sel.click(); } } return; } // dropdown: open it
+  if (e.target.closest('input, textarea, [contenteditable], .bubble, .selectable')) return;
+  e.preventDefault();
+  const t = e.target.closest('button, a[href], [role=button], [role=tab], [role=option], .list-item, .card.tappable');
+  if (t && !t.disabled && !t.closest('.ride-control')) t.click();
+});
+
 const NAV = [
   { tab: 'home', label: 'Home', icon: 'home' },
   { tab: 'groups', label: 'Groups', icon: 'groups' },

@@ -40,7 +40,7 @@ register('home', (el) => {
         ? iconButton('swap_horiz', { label: 'Switch vehicle', style: 'glass', small: true, onclick: switchVehicleSheet, attrs: { class: 'icon-btn glass small swap' } })
         : iconButton(v.photo ? 'swap_horiz' : 'add_a_photo', { label: v.photo ? 'Change bike' : 'Add a photo of your bike', style: 'glass', small: true, onclick: editBikeSheet, attrs: { class: 'icon-btn glass small swap' } }),
       h('div', { class: 'info' },
-        h('div', {}, h('div', { class: 'title-s make' }, v.make || 'Your bike'), h('div', { class: 'display-s' }, v.model || 'Add your bike')),
+        h('div', {}, h('div', { class: 'title-s make' }, v.model ? v.make || 'Your bike' : 'Your bike'), h('div', { class: 'display-s' }, v.nickname || v.model || v.make || 'Add your bike')),
         h('div', { class: 'stats' },
           h('div', {}, h('div', { class: 'v' }, h('span', { class: 'title-l' }, v.odometer ? fmtInt(v.odometer) : '–'), h('span', { class: 'title-s l' }, 'km')), h('div', { class: 'label-m l' }, 'Odometer')),
           h('div', {}, h('div', { class: 'v' }, h('span', { class: 'title-l' }, ready.done ? 'Ready' : `${ready.left} to check`)), h('div', { class: 'label-m l' }, 'Last check'))),

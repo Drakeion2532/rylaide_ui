@@ -311,6 +311,18 @@ function base64ToBytes(b64) {
 }
 
 /** Live level meter + record/playback for the Mic test screen. Uses the same noise-cancelled chain as talking. */
+/** Plain mic names for riders (Android says "Speakerphone", "Headset earpiece"). */
+export function micLabel(label) {
+  const l = String(label || '').toLowerCase();
+  if (!l) return 'Microphone';
+  if (/bluetooth|bt |sco|hands-?free|a2dp/.test(l)) return 'Bluetooth headset';
+  if (/usb|type-?c/.test(l)) return 'USB-C earphones';
+  if (/wired|headset mic|headphone/.test(l) && !/earpiece/.test(l)) return 'Wired earphones';
+  if (/speakerphone|bottom|built-?in|phone mic/.test(l)) return 'phone mic (bottom)';
+  if (/earpiece|back|top/.test(l)) return 'phone mic (top)';
+  return label;
+}
+
 export class MicTest {
   constructor({ onLevel, onStatus }) { Object.assign(this, { onLevel, onStatus }); }
 
@@ -332,7 +344,7 @@ export class MicTest {
       this.raf = requestAnimationFrame(tick);
     };
     tick();
-    const label = this.chain.stream.getAudioTracks()[0]?.label || 'Microphone';
+    const label = micLabel(this.chain.stream.getAudioTracks()[0]?.label);
     this.onStatus(`Listening on “${label}”${this.chain.rnnoise && this.chain.noiseCancel ? ' with noise cancel' : ''}. Speak and watch the bar move.`);
     return label;
   }

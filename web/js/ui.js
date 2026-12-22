@@ -198,8 +198,9 @@ export function snackbar(text, { action, ms = 4000 } = {}) {
   const el = h('div', { class: 'snackbar', role: 'status' }, h('span', { class: 'msg' }, text));
   const dismiss = () => { el.classList.add('out'); setTimeout(() => el.remove(), 160); };
   if (action) el.append(h('button', { type: 'button', class: 'btn text', onclick: () => { dismiss(); action.run(); } }, action.label));
+  // one message at a time (Material): the newest replaces whatever is showing
+  for (const old of [...host.children]) { old.classList.add('out'); setTimeout(() => old.remove(), 160); }
   host.append(el);
-  while (host.children.length > 2) host.firstElementChild.remove();
   setTimeout(dismiss, ms);
   return dismiss;
 }

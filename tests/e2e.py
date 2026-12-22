@@ -16,8 +16,10 @@ results, page_errors, pages = [], [], []
 TOP = '#stage > .screen:last-child'   # the screen currently on top
 
 
-async def step(name, coro):
+async def step(name, coro, needs_tiles=False):
     t = time.time()
+    if needs_tiles and os.environ.get('NO_MAP_TILES'):
+        coro.close(); results.append(('SKIP', name)); print(f'  SKIP  {name} (map tiles blocked on this machine)', flush=True); return
     try:
         await coro
         results.append(('PASS', name)); print(f'  PASS  {name} ({time.time() - t:.1f}s)', flush=True)
@@ -78,7 +80,13 @@ async def rider(browser, name, make, model, geo, url='/', theme='light'):
     await expect(page.locator('[data-screen=acctsetup]')).to_contain_text(f'Set up Rylaide, {name}', timeout=6000)
     await tap(page, '[data-setup=setupbikes]')
     await expect(page.locator('.sheet input[name=make]')).to_be_visible(timeout=5000)
-    await page.fill('.sheet input[name=make]', make)
+    # the arrow must open the app's own list (Android WebView never shows <datalist>)
+    await tap(page, '.sheet .field:has(input[name=make]) .suggest-arrow')
+    await expect(page.locator('.sheet .suggest-menu .suggest-item').first).to_be_visible(timeout=3000)
+    await shot(page, '00-make-suggest')
+    await page.fill('.sheet input[name=make]', make[:5])
+    await tap(page, f'.sheet .suggest-menu .suggest-item:text-is("{make}")')
+    assert await page.input_value('.sheet input[name=make]') == make
     await page.fill('.sheet input[name=model]', model)
     await page.fill('.sheet input[name=odometer]', '31220')
     await tap(page, '.sheet button[type=submit]')
@@ -133,7 +141,14 @@ async def main():
             nonlocal code
             await tap(A, '.nav-item[data-tab=groups]')
             await expect(A.locator('[data-screen=groups] .empty')).to_contain_text('No groups yet')
-            await tap(A, '[data-screen=groups] .fab')
+            # Android Back on another tab goes to Home, not out of the app
+            await A.go_back()
+            await expect(A.locator('.nav-item[data-tab=home][aria-current=page]')).to_be_visible(timeout=3000)
+            await expect(A.locator('[data-screen=home]')).to_be_visible()
+            await tap(A, '.nav-item[data-tab=groups]')
+            await expect(A.locator('[data-screen=groups] .empty')).to_contain_text('No groups yet')
+            await expect(A.locator('[data-screen=groups] .fab')).to_be_hidden()  # one New group button on the empty screen, not two
+            await tap(A, '[data-screen=groups] .empty .btn.filled:has-text("New group")')
             await expect(A.locator('[data-screen=newgroup]')).to_contain_text('Name your group')
             await A.fill('[data-screen=newgroup] input[name=name]', 'Weekend Riders')
             await tap(A, '[data-screen=newgroup] button[type=submit]')
@@ -284,10 +299,11 @@ async def main():
             ready = A.locator(P('check') + ' .screen-foot .btn.filled')
             await expect(ready).to_be_disabled()
             n = await A.locator('.check-item.req').count()
+            await expect(A.locator('.check-hero')).to_contain_text(f'{n} required still to check')
             assert n >= 9, f'expected required items, got {n}'
             for i in range(n):
                 await A.locator('.check-item.req input').first.check()
-            await expect(A.locator('.check-hero')).to_contain_text('All required items done')
+            await expect(A.locator('.check-hero')).to_contain_text(re.compile('Required done|All done'))
             await expect(ready).to_be_enabled()
             await shot(A, '05-checklist')
             await tap(A, P('check') + ' .screen-foot .btn.filled')
@@ -392,7 +408,7 @@ async def main():
             assert await A.evaluate("JSON.parse(localStorage.getItem('rylaide.mapHeading'))") is False
             await tap(A, btn)
             await expect(A.locator(f'{btn}[data-map-turns=true]')).to_be_visible()
-        await step('Map turns with you: compass heading rotates the map; one tap for north up, remembered', map_turns())
+        await step('Map turns with you: compass heading rotates the map; one tap for north up, remembered', map_turns(), needs_tiles=True)
 
         async def live_voice():
             await A.wait_for_timeout(450)  # let the hub finish sliding in (300 ms)

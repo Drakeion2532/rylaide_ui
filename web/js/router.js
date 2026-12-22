@@ -92,8 +92,13 @@ export function tab(name, { force } = {}) {
   if (isTab) currentTab = name;
   const t = current();
   navbarRender(currentTab, isTab && !t.full);
-  history.replaceState({ depth: stack.length - 1 }, '');
+  // Android Back on Groups / History / Garage goes to Home first, then leaves the app (Material nav pattern).
+  // A spare history entry sits under the other tabs; Home removes it again.
+  if (isTab && name !== 'home' && !homeGuard) { homeGuard = true; history.pushState({ depth: stack.length - 1, tabGuard: true }, ''); }
+  else if (isTab && name === 'home' && homeGuard) { homeGuard = false; ignorePop = true; history.back(); }
+  else history.replaceState({ depth: stack.length - 1 }, '');
 }
+let homeGuard = false, ignorePop = false;
 
 /** Open a child screen on top (slide in). opts.full hides the bottom nav (ride screens, setup flow). */
 export function push(name, params = {}, { full = true, replace = false, anim = 'forward' } = {}) {
@@ -137,6 +142,7 @@ export function resetTo(tabName, then) {
 
 // System Back (Android gesture / browser back) follows the same graph.
 window.addEventListener('popstate', () => {
+  if (ignorePop) { ignorePop = false; return; } // Home tab dropping the spare entry
   if (document.querySelector('#overlays .overlay')) {
     document.querySelector('#overlays .overlay .scrim')?.click();
     history.pushState({ depth: stack.length - 1 }, '');
@@ -144,7 +150,9 @@ window.addEventListener('popstate', () => {
   }
   const blocked = current()?.el.dataset.blockBack === '1';
   if (blocked) { history.pushState({ depth: stack.length - 1 }, ''); current()?.onBackBlocked?.(); return; }
-  if (!back() && stack.length <= 1 && currentTab === 'home') { /* leave the app: let the browser handle it */ }
+  if (back()) return;
+  if (stack.length <= 1 && currentTab !== 'home') { homeGuard = false; tab('home'); return; } // spare entry used up
+  /* on Home: leave the app, let the system handle it */
 });
 
 /**

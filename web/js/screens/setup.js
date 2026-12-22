@@ -24,6 +24,7 @@ function checklist({ distance = 0, pillion = false, vehicle = ctx.user?.vehicle 
   const rain = (ctx.weather?.rain || 0) > 0.2;
   const long = distance > 150000, medium = distance > 50000;
   const type = vehicleType(vehicle);
+  const known = !!(vehicle && (vehicle.make || vehicle.model || vehicle.type)); // no bike yet: don't pretend it's a Classic
   const cycle = type === 'bicycle' || type === 'e-bike';
   const electric = type === 'ev-scooter' || type === 'e-bike';
   const vehicleItems = cycle
@@ -32,7 +33,7 @@ function checklist({ distance = 0, pillion = false, vehicle = ctx.user?.vehicle 
     : [{ id: 'tyres', t: 'Tyres & pressure', req: true }, { id: 'brakes', t: 'Brakes front & rear', req: true }, { id: 'lights', t: 'Lights & indicators', req: true },
       ...(electric ? [{ id: 'charge', t: 'Battery charge for the trip', req: true }] : [{ id: 'chain', t: 'Chain', req: type !== 'scooter' }, { id: 'fuel', t: 'Fuel for the first leg', req: true }])];
   const S = [
-    { id: 'bike', icon: TYPES[type].icon, title: TYPES[type].label, items: vehicleItems },
+    { id: 'bike', icon: TYPES[type].icon, title: known ? TYPES[type].label : 'Your bike', items: vehicleItems },
     { id: 'rider', icon: 'sports_motorsports', title: pillion ? 'Rider & pillion' : 'Rider', items: [
       { id: 'helmet', t: 'Helmet & visor', req: true }, { id: 'gloves', t: cycle ? 'Gloves' : 'Gloves & gear', req: !cycle },
       ...(pillion ? [{ id: 'p-helmet', t: 'Pillion helmet', req: true }, { id: 'p-pegs', t: 'Pillion footpegs down', req: !cycle }] : [])] },
@@ -42,7 +43,7 @@ function checklist({ distance = 0, pillion = false, vehicle = ctx.user?.vehicle 
       { id: 'rain', t: 'Rain gear', req: rain }, ...(medium ? [{ id: 'water', t: 'Water & snacks', req: long }] : []),
       ...(long ? [{ id: 'kit', t: 'Puncture kit & tools', req: true }] : []), ...(night ? [{ id: 'reflective', t: 'Reflective vest', req: false }] : [])] },
   ];
-  const tags = [TYPES[type].label, long ? 'Long' : medium ? 'Medium' : 'Short', night ? 'Night' : 'Day', ...(rain ? ['Rain'] : []), ...(pillion ? ['Pillion'] : [])];
+  const tags = [...(known ? [TYPES[type].label] : []), long ? 'Long' : medium ? 'Medium' : 'Short', night ? 'Night' : 'Day', ...(rain ? ['Rain'] : []), ...(pillion ? ['Pillion'] : [])];
   return { sections: S, tags };
 }
 const tickKey = () => `ck.${localDate()}.${ctx.user?.vehicle?.id || 'v'}`;
@@ -277,7 +278,7 @@ register('setup', (el, params) => {
       const reqLeft = all.filter((i) => i.req && !done.has(i.id)).length;
       num.textContent = String(n);
       r.set(n / all.length);
-      left.textContent = reqLeft ? `${reqLeft} left to check` : 'All required items done';
+      left.textContent = reqLeft ? `${reqLeft} required still to check` : n < all.length ? 'Required done · the rest are optional' : 'All done';
       ready.disabled = !params.checkOnly && reqLeft > 0;
       store.set(tickKey(), [...done]);
       box.querySelectorAll('.section-label .count').forEach((c, i) => (c.textContent = `${sections[i].items.filter((x) => done.has(x.id)).length}/${sections[i].items.length}`));

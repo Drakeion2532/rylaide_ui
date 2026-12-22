@@ -133,7 +133,9 @@ function refillSheet() {
 }
 
 async function confirmEnd() {
-  if (!(await dialog({ title: 'End this ride?', body: 'Your route, time and speed are saved to History.', confirm: 'End ride' }))) return;
+  const r0 = ctx.ride; // same rule as engine.endRide: under 50 m isn't kept
+  const short = !r0 || (r0.points?.length || 0) < 2 || (r0.dist || 0) < 50;
+  if (!(await dialog({ title: 'End this ride?', body: short ? 'You haven’t moved yet, so this ride won’t be saved.' : 'Your route, time and speed are saved to History.', confirm: 'End ride' }))) return;
   const r = await engine.endRide();
   if (r?.tooShort) { snackbar('Ride was too short to save.'); tab('home'); return; }
   if (r) push('summary', { ride: r, justEnded: true }, { replace: true });
@@ -187,8 +189,9 @@ register('ride', (el) => {
   const more = iconButton('more_vert', { label: 'Ride options', onclick: () => sheet((close) => h('div', { class: 'list' },
     h('div', { style: 'padding:4px 0 12px' }, h('div', { class: 'title-s', style: 'padding:0 4px 8px' }, 'Voice guidance'),
       segmented(VOICE_MODES.map((m) => ({ value: m.value, label: m.label })), engine.voiceGuide(), (v) => engine.setVoiceGuide(v), { label: 'Voice guidance' })),
-    listItem({ icon: 'campaign', title: 'Voice chat', sub: 'Talk and hear your group, hands-free', trail: switchEl({ checked: ctx.voiceOn, label: 'Voice chat', onchange: (v) => { engine.setVoiceOn(v); render(); } }) }),
-    listItem({ icon: 'forum', title: 'Group chat', onclick: () => { close(); if (ctx.group) push('group', { id: ctx.group.id }); } }),
+    // voice and group chat only make sense when riding with a group
+    !ctx.ride?.solo && ctx.group ? listItem({ icon: 'campaign', title: 'Voice chat', sub: 'Talk and hear your group, hands-free', trail: switchEl({ checked: ctx.voiceOn, label: 'Voice chat', onchange: (v) => { engine.setVoiceOn(v); render(); } }) }) : null,
+    !ctx.ride?.solo && ctx.group ? listItem({ icon: 'forum', title: 'Group chat', onclick: () => { close(); push('group', { id: ctx.group.id }); } }) : null,
     listItem({ icon: 'local_gas_station', title: 'Log a refill', sub: 'Goes into this bike’s fuel log', onclick: () => { close(); refillSheet(); } }),
     listItem({ icon: 'stop_circle', title: 'End ride', onclick: () => { close(); confirmEnd(); } }))) });
   const end = button('End ride', { style: 'danger-outlined', icon: 'stop_circle', onclick: confirmEnd });

@@ -68,6 +68,37 @@ export function field({ label, value = '', type = 'text', name, attrs = {}, supp
   return el;
 }
 
+/** Suggestions under a text field, drawn by the app itself (Android WebView ignores <datalist>).
+ *  options: array, or a function returning one. The arrow shows the whole list; typing filters it. */
+export function suggest(fieldEl, options, { max = 8 } = {}) {
+  const input = fieldEl.input;
+  const all = () => (typeof options === 'function' ? options() : options) || [];
+  const menu = h('div', { class: 'suggest-menu', role: 'listbox', hidden: true });
+  const arrow = h('button', { type: 'button', class: 'suggest-arrow', 'aria-label': 'Show suggestions', tabindex: '-1' }, ic('keyboard_arrow_down'));
+  let open = false;
+  const close = () => { open = false; menu.hidden = true; arrow.classList.remove('open'); };
+  const show = (filter) => {
+    const q = filter ? input.value.trim().toLowerCase() : '';
+    const list = all().filter((o) => !q || o.toLowerCase().includes(q)).slice(0, filter ? max : 60);
+    if (!list.length) return close();
+    menu.replaceChildren(...list.map((o) => h('button', { type: 'button', role: 'option', class: 'suggest-item', onclick: () => {
+      input.value = o; input.dispatchEvent(new Event('input', { bubbles: true })); close(); input.focus();
+    } }, o)));
+    open = true; menu.hidden = false; arrow.classList.add('open');
+  };
+  // keep focus in the input while tapping the menu or the arrow
+  menu.addEventListener('pointerdown', (e) => e.preventDefault());
+  arrow.addEventListener('pointerdown', (e) => e.preventDefault());
+  arrow.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); open ? close() : (input.focus(), show(false)); });
+  input.addEventListener('input', () => (input.value.trim() ? show(true) : close()));
+  input.addEventListener('blur', () => setTimeout(close, 120));
+  input.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); close(); } });
+  fieldEl.classList.add('has-suggest');
+  fieldEl.append(arrow, menu);
+  fieldEl.closeSuggest = close;
+  return fieldEl;
+}
+
 export function segmented(options, value, onchange, { label } = {}) {
   const el = h('div', { class: 'segmented', role: 'tablist', 'aria-label': label });
   const render = (v) => el.replaceChildren(...options.map((o) => h('button', {

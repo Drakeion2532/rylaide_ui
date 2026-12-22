@@ -11,6 +11,9 @@ import { register, push, back, upTo } from '../router.js';
 import { supportEmail } from '../legal.js';
 import * as engine from '../engine.js';
 
+/** App build on the phone (e.g. "Build 39 · web 0.5.0"), or the web version in a browser. */
+const versionText = () => { try { const b = window.RylaideAndroid?.version?.(); const m = b && /Build \d+/.exec(b); if (m) return `${m[0]} · web ${VERSION}`; } catch {} return `Version ${VERSION}`; };
+
 const VERSION = '0.5.0';
 const go = (name, params) => () => push(name, params);
 const row = (icon, title, sub, name, params) => listItem({ icon, title, sub, trail: ic('chevron_right'), onclick: go(name, params), attrs: { 'data-page': name } });
@@ -37,7 +40,7 @@ register('settings', (el) => {
       sectionTitle('Help'),
       h('div', { class: 'list' },
         row('support_agent', 'Customer care', 'Rylaide Assistant, contact support', 'care'),
-        row('info', 'About Rylaide', `Version ${VERSION} · terms and privacy`, 'about'),
+        row('info', 'About Rylaide', `${versionText()} · terms and privacy`, 'about'),
         native() ? listItem({ icon: 'dns', title: 'App server', sub: (() => { try { return native().serverUrl(); } catch { return location.origin; } })(), trail: ic('chevron_right'), onclick: () => native().openServerSettings() }) : null),
       h('div', { style: 'height:32px' }));
   };
@@ -278,7 +281,7 @@ register('about', (el) => {
   const { body } = page(el, 'About Rylaide', { back });
   body.append(
     h('div', { class: 'about-head' }, h('img', { src: '/icons/icon-192.png', alt: '', width: 72, height: 72, style: 'border-radius:18px' }),
-      h('div', {}, h('div', { class: 'headline-s' }, 'Rylaide'), h('div', { class: 'body-m variant' }, `Version ${VERSION} · prototype`), h('div', { class: 'body-s variant' }, 'Ride together. Talk without signal. Get home safe.'))),
+      h('div', {}, h('div', { class: 'headline-s' }, 'Rylaide'), h('div', { class: 'body-m variant' }, `${versionText()} · prototype`), h('div', { class: 'body-s variant' }, 'Ride together. Talk without signal. Get home safe.'))),
     h('div', { class: 'list mt16' },
       row('description', 'Terms of use', null, 'legal', { doc: 'terms' }),
       row('policy', 'Privacy notice', null, 'legal', { doc: 'privacy' }),

@@ -3,7 +3,7 @@
 import { h, fmtDist, haversine, shareText } from '../util.js';
 import { api } from '../api.js';
 import { ctx, onMany } from '../state.js';
-import { ic, button, iconButton, listItem, avatar, avatarStack, field, sheet, dialog, snackbar, withLoading, page, sectionTitle, rupees, checkbox } from '../ui.js';
+import { ic, button, iconButton, listItem, avatar, avatarStack, field, sheet, dialog, snackbar, withLoading, page, sectionTitle, rupees, checkbox, suggest } from '../ui.js';
 import { register, push, back, tab } from '../router.js';
 import * as engine from '../engine.js';
 
@@ -149,9 +149,9 @@ register('expenses', (el, params) => {
   const EXP_ICON = (t) => (/fuel|petrol|diesel|charge/i.test(t) ? 'local_gas_station' : /food|lunch|dinner|break|chai|tea|dhaba|snack/i.test(t) ? 'restaurant' : /toll/i.test(t) ? 'toll' : /stay|hotel|room|camp/i.test(t) ? 'hotel' : /repair|puncture|mechanic/i.test(t) ? 'build' : 'receipt');
   const addSheet = () => sheet((close) => {
     const grp = g();
-    const title = field({ label: 'What for', attrs: { maxlength: 60, name: 'title', list: 'exp-sugg' }, onSurface: true });
+    const title = field({ label: 'What for', attrs: { maxlength: 60, name: 'title', autocomplete: 'off' }, onSurface: true });
     const amount = field({ label: 'Amount (₹)', type: 'number', attrs: { inputmode: 'decimal', min: 1, step: '0.01', name: 'amount' }, onSurface: true });
-    const sugg = h('datalist', { id: 'exp-sugg' }, ['Fuel', 'Breakfast', 'Lunch', 'Dinner', 'Chai', 'Toll', 'Stay', 'Parking', 'Puncture repair'].map((v) => h('option', { value: v })));
+    suggest(title, ['Fuel', 'Breakfast', 'Lunch', 'Dinner', 'Chai', 'Toll', 'Stay', 'Parking', 'Puncture repair']);
     const payer = h('select', { 'aria-label': 'Paid by', name: 'paidBy' }, grp.members.map((m) => h('option', { value: m.id, selected: m.id === ctx.user.id }, m.id === ctx.user.id ? 'You' : m.name)));
     const split = new Set(grp.members.map((m) => m.id));
     const each = h('span', { class: 'body-s variant' });
@@ -164,7 +164,7 @@ register('expenses', (el, params) => {
       await withLoading(go, async () => {
         try { draw(await api.post(`/api/groups/${params.id}/expenses`, { title: title.input.value, amount: amount.input.value, paidBy: payer.value, split: [...split] })); close(); snackbar('Expense added'); } catch (err) { amount.setError(err.message); }
       });
-    } }, h('h2', { class: 'headline-s' }, 'Add expense'), sugg, title, amount,
+    } }, h('h2', { class: 'headline-s' }, 'Add expense'), title, amount,
       h('label', { class: 'field on-surface' }, payer, h('label', {}, 'Paid by')),
       h('div', { class: 'row', style: 'justify-content:space-between' }, h('span', { class: 'title-s' }, 'Split between'), each),
       h('div', { class: 'list' }, grp.members.map((m) => h('label', { class: 'list-item switch-row', style: 'cursor:pointer' }, checkbox({ checked: true, label: m.name, onchange: (v) => { v ? split.add(m.id) : split.delete(m.id); upd(); } }), h('span', { class: 'main' }, h('span', { class: 'body-l' }, m.id === ctx.user.id ? 'You' : m.name))))),

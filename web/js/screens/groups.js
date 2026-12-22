@@ -29,6 +29,9 @@ export function joinSheet({ stay } = {}) {
     setTimeout(() => code.input.focus(), 320);
     return h('form', { class: 'stack gap16', onsubmit: async (e) => {
       e.preventDefault();
+      const raw = code.input.value.replace(/[\s-]/g, '');
+      if (!raw) { code.setError('Type the code your group leader shared.'); code.input.focus(); return; }
+      if (raw.length < 6) { code.setError('That’s too short. Group codes have 6 letters.'); code.input.focus(); return; }
       await withLoading(go, async () => {
         try { const g = await engine.joinGroup(code.input.value); close(); snackbar(`You joined ${g.name}`); if (!stay) push('group', { id: g.id }); } catch (err) { code.setError(err.message); }
       });
@@ -43,6 +46,7 @@ register('groups', (el) => {
   el.append(bar, body, fab);
   liftOnScroll(bar, body);
   const render = () => {
+    fab.hidden = !ctx.groups.length; // the empty screen already has its own New group button
     if (!ctx.groups.length) {
       body.replaceChildren(h('div', { class: 'empty' }, ic('groups'), h('p', { class: 'title-m', style: 'color:var(--on-surface)' }, 'No groups yet'),
         h('p', { class: 'body-m' }, 'Start a group and share the code, or join one with a code from your leader.'),

@@ -1,16 +1,16 @@
 // Copyright (c) 2026 Shubhan Punde · https://github.com/Drakeion2532/rylaide_ui · All rights reserved · sp2532-ce395384fbda
 // Shared bike form: make/model with suggestions from the catalogue, type auto-detected, odometer, owner photo.
 import { h } from './util.js';
-import { ic, field, button, snackbar } from './ui.js';
+import { ic, field, button, snackbar, suggest } from './ui.js';
 import { MAKES, modelsFor, inferType, TYPES, heroImage, photoToJpeg } from './vehicles.js';
 
 let uid = 0;
 export function bikeForm({ vehicle = {}, onSurface = false, extra = false } = {}) {
   const n = ++uid;
-  const makeList = h('datalist', { id: `makes-${n}` }, MAKES.map((m) => h('option', { value: m })));
-  const modelList = h('datalist', { id: `models-${n}` });
-  const make = field({ label: 'Make', value: vehicle.make || '', attrs: { maxlength: 30, list: `makes-${n}`, autocomplete: 'off', name: 'make' }, onSurface, support: 'Royal Enfield, Honda, Ather, Btwin…' });
-  const model = field({ label: 'Model', value: vehicle.model || '', attrs: { maxlength: 40, list: `models-${n}`, autocomplete: 'off', name: 'model' }, onSurface });
+  const make = field({ label: 'Make', value: vehicle.make || '', attrs: { maxlength: 30, autocomplete: 'off', name: 'make' }, onSurface, support: 'Royal Enfield, Honda, Ather, Btwin…' });
+  const model = field({ label: 'Model', value: vehicle.model || '', attrs: { maxlength: 40, autocomplete: 'off', name: 'model' }, onSurface });
+  suggest(make, MAKES);
+  suggest(model, () => modelsFor(make.input.value));
   const odo = field({ label: 'Odometer (km)', type: 'number', value: vehicle.odometer ?? '', attrs: { inputmode: 'numeric', min: 0, name: 'odometer' }, onSurface, support: 'Optional. Used by your fuel log.' });
   // 11e/11f extra details (Garage only; onboarding keeps it short)
   const nick = extra ? field({ label: 'Nickname', value: vehicle.nickname || '', attrs: { maxlength: 30, name: 'nickname' }, onSurface, support: 'Optional, like “Weekend bike”' }) : null;
@@ -35,7 +35,6 @@ export function bikeForm({ vehicle = {}, onSurface = false, extra = false } = {}
     hint.textContent = photoB64 || v.photo ? 'Your photo shows on Home.' : `Showing a ${TYPES[type]?.label.toLowerCase() || 'bike'} picture until you add your own photo.`;
   };
   const onMakeModel = () => {
-    modelList.replaceChildren(...modelsFor(make.input.value).map((m) => h('option', { value: m })));
     if (!typeTouched) { type = inferType(make.input.value, model.input.value) || ''; typeSel.value = type; }
     refresh();
   };
@@ -50,7 +49,7 @@ export function bikeForm({ vehicle = {}, onSurface = false, extra = false } = {}
   });
   onMakeModel();
 
-  const el = h('div', { class: 'stack gap16' }, makeList, modelList, preview, h('div', { class: 'row gap8', style: 'flex-wrap:wrap' }, photoBtn, removeBtn), hint, fileIn,
+  const el = h('div', { class: 'stack gap16' }, preview, h('div', { class: 'row gap8', style: 'flex-wrap:wrap' }, photoBtn, removeBtn), hint, fileIn,
     make, model, typeField, odo, extra ? h('div', { class: 'row gap12' }, h('div', { class: 'grow' }, year), h('div', { class: 'grow', style: 'flex:1.6' }, reg)) : null, nick);
   return {
     el,
